@@ -503,7 +503,7 @@ export const AboutPageData = {
       {
         name: "Arnolique Kelly",
         src: "/arnolique kelly.webp",
-        post: "Social Media Coordinator",
+        post: "Social Media Marketing Manager",
       },
       // {
         // name: "Nidhi",
