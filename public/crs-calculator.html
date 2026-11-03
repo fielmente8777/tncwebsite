@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRS Calculator | TNC Immigration</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+
+/* ============================================================
+   TNC IMMIGRATION - CRS CALCULATOR
+   Rules in force 3 November 2026. Scoped under .crsc-wrap.
+   ============================================================ */
+.crsc-wrap{
+  --crsc-red:#C8102E;
+  --crsc-red-dark:#9C0D24;
+  --crsc-navy:#47101B;
+  --crsc-ink:#2A2226;
+  --crsc-muted:#7A7378;
+  --crsc-line:#EAE5E6;
+  --crsc-bg:#FAF7F7;
+  --crsc-white:#FFFFFF;
+  --crsc-green:#0E7C4A;
+  font-family:'Poppins',system-ui,-apple-system,sans-serif;
+  background:var(--crsc-bg);color:var(--crsc-ink);
+  padding:48px 20px 64px;box-sizing:border-box;
+}
+.crsc-wrap *{box-sizing:border-box;margin:0;padding:0;}
+.crsc-inner{max-width:1120px;margin:0 auto;}
+
+/* ---------- heading ---------- */
+.crsc-head{text-align:center;margin-bottom:28px;}
+.crsc-head h2{font-size:clamp(28px,4vw,40px);font-weight:800;color:var(--crsc-navy);letter-spacing:-0.5px;}
+.crsc-head h2 span{color:var(--crsc-red);}
+.crsc-rule{width:64px;height:4px;background:var(--crsc-red);border-radius:2px;margin:14px auto 0;}
+.crsc-head p{font-size:14.5px;color:var(--crsc-muted);line-height:1.65;max-width:660px;margin:16px auto 0;}
+
+.crsc-alert{max-width:900px;margin:0 auto 36px;padding:16px 20px;border-radius:12px;
+  background:rgba(200,16,46,0.06);border:1px solid rgba(200,16,46,0.22);
+  font-size:13.5px;line-height:1.65;color:var(--crsc-red-dark);text-align:left;}
+.crsc-alert strong{font-weight:700;}
+
+/* ---------- layout ---------- */
+.crsc-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:30px;align-items:start;}
+@media(max-width:980px){.crsc-grid{grid-template-columns:1fr;}}
+
+/* ---------- progress ---------- */
+.crsc-progress{background:var(--crsc-white);border:1px solid var(--crsc-line);border-radius:14px;
+  padding:16px 20px;margin-bottom:20px;display:flex;align-items:center;gap:16px;
+  box-shadow:0 1px 3px rgba(71,16,27,0.05);position:sticky;top:0;z-index:30;}
+.crsc-progress-text{font-size:13px;font-weight:600;color:var(--crsc-navy);white-space:nowrap;}
+.crsc-progress-bar{flex:1;height:6px;background:var(--crsc-bg);border-radius:4px;overflow:hidden;}
+.crsc-progress-bar i{display:block;height:100%;width:0;background:var(--crsc-red);border-radius:4px;transition:width .3s ease;}
+.crsc-progress-pts{font-size:13px;font-weight:700;color:var(--crsc-red);white-space:nowrap;}
+
+/* ---------- question cards ---------- */
+.crsc-q{background:var(--crsc-white);border:1px solid var(--crsc-line);border-radius:14px;
+  padding:24px 26px 26px;margin-bottom:16px;box-shadow:0 1px 3px rgba(71,16,27,0.05);
+  transition:border-color .18s,box-shadow .18s;}
+.crsc-q:hover{border-color:#DED6D8;}
+.crsc-q.crsc-scored{border-left:3px solid var(--crsc-green);}
+
+.crsc-q-top{display:flex;align-items:flex-start;gap:14px;margin-bottom:4px;}
+.crsc-num{flex-shrink:0;width:28px;height:28px;border-radius:50%;background:var(--crsc-navy);
+  color:var(--crsc-white);font-size:12.5px;font-weight:700;display:flex;align-items:center;
+  justify-content:center;margin-top:1px;}
+.crsc-q.crsc-scored .crsc-num{background:var(--crsc-green);}
+.crsc-q-title{flex:1;min-width:0;}
+.crsc-q-title h3{font-size:16.5px;font-weight:700;color:var(--crsc-navy);line-height:1.35;}
+.crsc-pts{flex-shrink:0;font-size:12.5px;font-weight:700;padding:5px 11px;border-radius:20px;
+  white-space:nowrap;background:rgba(122,115,120,0.09);color:var(--crsc-muted);margin-top:1px;}
+.crsc-pts.crsc-on{background:rgba(14,124,74,0.11);color:var(--crsc-green);}
+.crsc-pts.crsc-info{background:rgba(200,16,46,0.07);color:var(--crsc-red);}
+
+.crsc-q-body{padding-left:42px;}
+@media(max-width:560px){.crsc-q-body{padding-left:0;}.crsc-q{padding:20px 18px 22px;}}
+.crsc-help{font-size:13px;color:var(--crsc-muted);line-height:1.6;margin:6px 0 14px;}
+.crsc-help ul{margin:6px 0 0 18px;}
+.crsc-help li{margin-bottom:3px;}
+.crsc-help a{color:var(--crsc-red-dark);}
+
+/* ---------- fields ---------- */
+.crsc-field{margin-bottom:14px;}
+.crsc-field:last-child{margin-bottom:0;}
+.crsc-field label{display:block;font-size:13px;font-weight:600;color:var(--crsc-ink);margin-bottom:6px;}
+.crsc-field select,.crsc-field input[type=number]{
+  width:100%;padding:12px 14px;font-size:14px;font-family:inherit;color:var(--crsc-ink);
+  border:1.5px solid var(--crsc-line);border-radius:10px;background:var(--crsc-white);
+  appearance:none;-webkit-appearance:none;}
+.crsc-field select{cursor:pointer;padding-right:36px;background-repeat:no-repeat;background-position:right 14px center;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237A7378' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");}
+.crsc-field select:focus,.crsc-field input:focus{outline:none;border-color:var(--crsc-red);box-shadow:0 0 0 3px rgba(200,16,46,0.12);}
+.crsc-field input[type=number]{-moz-appearance:textfield;}
+.crsc-field input[type=number]::-webkit-outer-spin-button,
+.crsc-field input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+.crsc-field select:disabled{background-color:var(--crsc-bg);color:var(--crsc-muted);cursor:not-allowed;}
+.crsc-two{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.crsc-quad{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+@media(max-width:700px){.crsc-quad{grid-template-columns:1fr 1fr;}}
+@media(max-width:560px){.crsc-two{grid-template-columns:1fr;}}
+
+.crsc-clb{display:inline-block;margin-top:7px;font-size:11.5px;font-weight:600;padding:3px 9px;
+  border-radius:20px;color:var(--crsc-green);background:rgba(14,124,74,0.10);}
+.crsc-clb.crsc-clb-empty{color:var(--crsc-muted);background:rgba(122,115,120,0.09);}
+.crsc-clb.crsc-clb-low{color:var(--crsc-red-dark);background:rgba(200,16,46,0.09);}
+
+.crsc-note{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--crsc-bg);
+  border:1px solid var(--crsc-line);font-size:12.5px;color:var(--crsc-muted);line-height:1.6;}
+.crsc-note.crsc-flag{background:rgba(200,16,46,0.06);border-color:rgba(200,16,46,0.22);color:var(--crsc-red-dark);}
+.crsc-note strong{color:inherit;font-weight:700;}
+[hidden]{display:none !important;}
+
+/* ---------- section divider ---------- */
+.crsc-sec{display:flex;align-items:center;gap:12px;margin:32px 0 16px;}
+.crsc-sec:first-child{margin-top:0;}
+.crsc-sec h4{font-size:12px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--crsc-muted);white-space:nowrap;}
+.crsc-sec::after{content:"";flex:1;height:1px;background:var(--crsc-line);}
+
+/* ---------- results panel ---------- */
+.crsc-panel{position:sticky;top:20px;}
+@media(max-width:980px){.crsc-panel{position:static;}}
+.crsc-score{background:#000;border-radius:16px;padding:28px 24px;color:var(--crsc-white);
+  box-shadow:0 10px 30px rgba(0,0,0,0.32);}
+.crsc-score-label{font-size:11.5px;font-weight:600;letter-spacing:2px;text-transform:uppercase;opacity:0.65;text-align:center;}
+.crsc-score-num{font-size:68px;font-weight:800;line-height:1.05;margin:6px 0 0;text-align:center;}
+.crsc-score-of{font-size:13.5px;opacity:0.6;margin-bottom:20px;text-align:center;}
+.crsc-bar{position:relative;height:9px;background:rgba(255,255,255,0.14);border-radius:6px;margin-bottom:8px;}
+.crsc-bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--crsc-red);border-radius:6px;transition:width .35s ease,background .35s ease;}
+.crsc-bar i.crsc-pass{background:#2FBF7F;}
+.crsc-bar u{position:absolute;top:-5px;bottom:-5px;width:2px;background:#fff;opacity:0.85;}
+.crsc-bar-cap{display:flex;justify-content:space-between;font-size:11px;opacity:0.6;margin-bottom:18px;}
+.crsc-verdict{font-size:13.5px;font-weight:600;padding:12px 15px;border-radius:10px;
+  background:rgba(255,255,255,0.07);line-height:1.55;}
+.crsc-verdict.crsc-pass{background:rgba(47,191,127,0.16);color:#7FE6B6;}
+.crsc-verdict.crsc-fail{background:rgba(200,16,46,0.2);color:#FF9AA8;}
+
+/* breakdown, mirroring the IRCC results layout */
+.crsc-bd{margin-top:22px;}
+.crsc-bd h5{font-size:11.5px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;
+  opacity:0.55;margin:18px 0 6px;}
+.crsc-bd h5:first-child{margin-top:0;}
+.crsc-row{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;padding:5px 0;opacity:0.82;}
+.crsc-row.crsc-sub{padding-left:14px;font-size:12px;opacity:0.55;}
+.crsc-row.crsc-tot{border-top:1px solid rgba(255,255,255,0.14);margin-top:6px;padding-top:9px;
+  font-weight:700;opacity:1;font-size:13px;}
+.crsc-row b{font-variant-numeric:tabular-nums;}
+.crsc-grand{display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+  margin-top:20px;padding-top:16px;border-top:2px solid rgba(255,255,255,0.22);
+  font-size:14px;font-weight:700;}
+.crsc-grand span:last-child{font-size:22px;font-weight:800;}
+.crsc-reset{margin-top:18px;width:100%;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;
+  padding:11px 16px;border-radius:10px;border:1.5px solid rgba(255,255,255,0.22);background:transparent;color:#fff;}
+.crsc-reset:hover{background:rgba(255,255,255,0.07);}
+
+/* levers */
+.crsc-side{background:var(--crsc-white);border:1px solid var(--crsc-line);border-radius:14px;
+  padding:20px;margin-top:18px;box-shadow:0 1px 3px rgba(71,16,27,0.05);}
+.crsc-side h4{font-size:14.5px;font-weight:700;color:var(--crsc-navy);}
+.crsc-side p.sub{font-size:12.5px;color:var(--crsc-muted);margin:4px 0 10px;line-height:1.5;}
+.crsc-lever{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--crsc-line);font-size:13px;line-height:1.5;}
+.crsc-lever b{font-weight:700;color:var(--crsc-green);white-space:nowrap;}
+.crsc-lever.crsc-key b{color:var(--crsc-red);}
+
+/* CTA */
+.crsc-cta{background:#000;border-radius:14px;padding:24px 22px;margin-top:18px;color:#fff;}
+.crsc-cta h4{font-size:17px;font-weight:700;line-height:1.3;}
+.crsc-cta p{font-size:13px;line-height:1.55;opacity:0.76;margin:6px 0 16px;}
+.crsc-btn{display:block;width:100%;text-align:center;text-decoration:none;cursor:pointer;font-family:inherit;
+  font-size:14px;font-weight:600;padding:13px 16px;border-radius:10px;border:1.5px solid var(--crsc-red);
+  background:var(--crsc-red);color:#fff;transition:background .15s,border-color .15s;}
+.crsc-btn:hover{background:var(--crsc-red-dark);border-color:var(--crsc-red-dark);}
+.crsc-btn.crsc-ghost{background:transparent;border-color:rgba(255,255,255,0.26);margin-top:10px;}
+.crsc-btn.crsc-ghost:hover{background:rgba(255,255,255,0.07);border-color:rgba(255,255,255,0.46);}
+.crsc-lead{margin-top:18px;padding-top:18px;border-top:1px solid rgba(255,255,255,0.14);}
+.crsc-lead .crsc-field{margin-bottom:10px;}
+.crsc-lead label{color:#fff;opacity:0.82;font-size:12.5px;}
+.crsc-lead input{width:100%;padding:12px 14px;font-size:14px;font-family:inherit;border-radius:10px;
+  background:rgba(255,255,255,0.07);border:1.5px solid rgba(255,255,255,0.18);color:#fff;
+  appearance:none;-webkit-appearance:none;}
+.crsc-lead input::placeholder{color:rgba(255,255,255,0.38);}
+.crsc-lead input:focus{outline:none;border-color:var(--crsc-red);box-shadow:0 0 0 3px rgba(200,16,46,0.22);}
+.crsc-lead-note{font-size:11.5px;opacity:0.55;line-height:1.5;margin-top:9px;}
+.crsc-lead-msg{font-size:12.5px;font-weight:600;margin-top:10px;line-height:1.5;}
+
+/* mobile dock */
+.crsc-dock{display:none;}
+@media(max-width:980px){
+  .crsc-dock{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;align-items:center;gap:14px;
+    background:#000;color:#fff;padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+    box-shadow:0 -4px 18px rgba(0,0,0,0.26);}
+  .crsc-dock .l{font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;opacity:0.6;}
+  .crsc-dock .n{font-size:26px;font-weight:800;line-height:1.1;}
+  .crsc-dock .crsc-btn{width:auto;margin-left:auto;padding:11px 18px;flex-shrink:0;}
+  .crsc-wrap{padding-bottom:100px;}
+  .crsc-progress{top:0;}
+}
+
+/* bottom note */
+.crsc-foot{max-width:1120px;margin:34px auto 0;padding:18px 22px;background:var(--crsc-white);
+  border:1px solid var(--crsc-line);border-left:4px solid var(--crsc-red);border-radius:0 12px 12px 0;}
+.crsc-foot p{font-size:13px;color:var(--crsc-muted);line-height:1.7;}
+.crsc-foot p+p{margin-top:10px;}
+.crsc-foot strong{color:var(--crsc-navy);}
+.crsc-foot a{color:var(--crsc-red-dark);}
+
+/* ---------- TNC tools nav (shared) ---------- */
+.tncnav{background:#FFFFFF;border-bottom:1px solid #EAE5E6;font-family:'Poppins',system-ui,-apple-system,sans-serif;}
+.tncnav *{box-sizing:border-box;margin:0;padding:0;}
+.tncnav-inner{max-width:1120px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:20px;}
+.tncnav-logo{display:block;flex-shrink:0;line-height:0;}
+.tncnav-logo img{height:40px;width:auto;display:block;}
+.tncnav-links{display:flex;align-items:center;gap:4px;margin-left:auto;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.tncnav-links::-webkit-scrollbar{display:none;}
+.tncnav-links a{display:block;font-size:13.5px;font-weight:600;color:#2A2226;text-decoration:none;
+  padding:9px 14px;border-radius:20px;white-space:nowrap;transition:background .15s,color .15s;}
+.tncnav-links a:hover{background:#FAF7F7;color:#47101B;}
+.tncnav-links a.tncnav-on{background:rgba(200,16,46,0.08);color:#C8102E;}
+.tncnav-links a:focus-visible{outline:2px solid #C8102E;outline-offset:2px;}
+@media(max-width:780px){
+  .tncnav-inner{flex-wrap:wrap;gap:12px;padding:12px 16px;}
+  .tncnav-logo img{height:34px;}
+  .tncnav-links{margin-left:0;width:100%;padding-bottom:2px;}
+  .tncnav-links a{font-size:13px;padding:8px 12px;}
+}
+@media (prefers-reduced-motion:reduce){.crsc-wrap *,.tncnav *{transition:none !important;}}
+</style>
+</head>
+<body>
+<!-- ============================================================
+     TNC tools nav. Hrefs are relative filenames so this folder
+     works as a standalone preview. On the live site replace each
+     with its real route, e.g. https://tncimmigration.com/crs-calculator/
+     ============================================================ -->
+<nav class="tncnav" aria-label="TNC immigration tools">
+  <div class="tncnav-inner">
+    <a class="tncnav-logo" href="https://tncimmigration.com/" aria-label="TNC Immigration home">
+      <img src="data:image/png;base64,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" alt="TNC Immigration" width="194" height="96">
+    </a>
+    <div class="tncnav-links">
+        <a href="oinp-calculator.html">OINP Calculator</a>
+        <a href="bcpnp-calculator.html">BCPNP Calculator</a>
+        <a href="fsw-calculator.html">FSW Calculator</a>
+        <a href="crs-calculator.html" class="tncnav-on" aria-current="page">CRS Calculator</a>
+        <a href="noc-finder.html">NOC Finder</a>
+    </div>
+  </div>
+</nav>
+
+<div class="crsc-wrap">
+  <div class="crsc-inner">
+
+    <div class="crsc-head">
+      <h2>CRS <span>Calculator</span></h2>
+      <div class="crsc-rule"></div>
+      <p>Answer each question and watch the points build. Every answer shows exactly what it scores, and the breakdown follows the same four-part layout IRCC uses, so you can check it line by line against your own profile.</p>
+    </div>
+
+    <div class="crsc-alert">
+      <strong>Updated for the rules in force 3 November 2026.</strong> Canadian work experience and job offers now sit in one <strong>Labour Market Integration</strong> factor worth up to 150 points. Job offer points are back at 50 to 100 for high-wage occupations, and no LMIA is required. The maximum score is 1270, not 1200. IRCC has paused invitation rounds for up to two weeks while it recalculates every profile in the pool.
+    </div>
+
+    <div class="crsc-grid">
+
+      <!-- ============== QUESTIONS ============== -->
+      <div>
+
+        <div class="crsc-progress">
+          <span class="crsc-progress-text" id="crsc-prog-text">0 of 13 answered</span>
+          <span class="crsc-progress-bar"><i id="crsc-prog-bar"></i></span>
+          <span class="crsc-progress-pts" id="crsc-prog-pts">0 pts</span>
+        </div>
+
+        <div class="crsc-sec"><h4>About you</h4></div>
+
+        <!-- 1 marital -->
+        <section class="crsc-q" id="q1">
+          <div class="crsc-q-top">
+            <span class="crsc-num">1</span>
+            <div class="crsc-q-title"><h3>What is your marital status?</h3></div>
+            <span class="crsc-pts crsc-info" id="pts-1">Sets your maximums</span>
+          </div>
+          <div class="crsc-q-body">
+            <p class="crsc-help">You are scored as a single applicant if your partner is not coming with you to Canada, or is already a Canadian citizen or permanent resident.</p>
+            <div class="crsc-field">
+              <select id="crsc-marital">
+                <option value="single" selected>Never married / single</option>
+                <option value="married">Married</option>
+                <option value="common-law">Common-law</option>
+                <option value="divorced">Divorced / separated</option>
+                <option value="legally-separated">Legally separated</option>
+                <option value="annulled">Annulled marriage</option>
+                <option value="widowed">Widowed</option>
+              </select>
+            </div>
+            <div id="crsc-spouse-gate" hidden>
+              <div class="crsc-two">
+                <div class="crsc-field">
+                  <label for="crsc-spouse-pr">Is your partner a Canadian citizen or permanent resident?</label>
+                  <select id="crsc-spouse-pr"><option value="no" selected>No</option><option value="yes">Yes</option></select>
+                </div>
+                <div class="crsc-field">
+                  <label for="crsc-spouse-coming">Will your partner come with you to Canada?</label>
+                  <select id="crsc-spouse-coming"><option value="yes" selected>Yes</option><option value="no">No</option></select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2 age -->
+        <section class="crsc-q" id="q2">
+          <div class="crsc-q-top">
+            <span class="crsc-num">2</span>
+            <div class="crsc-q-title"><h3>How old are you?</h3></div>
+            <span class="crsc-pts" id="pts-2">0 pts</span>
+          </div>
+          <div class="crsc-q-body">
+            <p class="crsc-help">If you have been invited to apply, enter your age on the date you were invited. Otherwise enter your age today.</p>
+            <div class="crsc-field"><select id="crsc-age"></select></div>
+          </div>
+        </section>
+
+        <div class="crsc-sec"><h4>Education</h4></div>
+
+        <!-- 3 education -->
+        <section class="crsc-q" id="q3">
+          <div class="crsc-q-top">
+            <span class="crsc-num">3</span>
+            <div class="crsc-q-title"><h3>What is your highest level of education?</h3></div>
+            <span class="crsc-pts" id="pts-3">0 pts</span>
+          </div>
+          <div class="crsc-q-body">
+            <p class="crsc-help">Enter the highest level for which you earned a Canadian credential, or had an Educational Credential Assessment if you studied outside Canada. ECAs must be from an approved agency and issued in the last five years.</p>
+            <div class="crsc-field">
+              <select id="crsc-edu">
+                <option value="" selected>Select your highest level</option>
+                <option value="phd">Doctoral (PhD) level degree</option>
+                <option value="masters">Master's, or professional degree for a licensed profession</option>
+                <option value="twoOrMore">Two or more credentials, at least one from a 3+ year program</option>
+                <option value="bachelor">Bachelor's degree or 3+ year program</option>
+                <option value="twoYear">Two-year degree, diploma or certificate</option>
+                <option value="oneYear">One-year degree, diploma or certificate</option>
+                <option value="secondary">Secondary school (high school)</option>
+                <option value="none">Less than secondary school</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4 canadian credential -->
+        <section class="crsc-q" id="q4">
+          <div class="crsc-q-top">
+            <span class="crsc-num">4</span>
+            <div class="crsc-q-title"><h3>Have you studied in Canada?</h3></div>
+            <span class="crsc-pts" id="pts-4">0 pts</span>
+          </div>
+          <div class="crsc-q-body">
+            <p class="crsc-help">To count, all of the following must be true:</p>
+            <p class="crsc-help" style="margin-top:-8px"><span></span></p>
+            <ul class="crsc-help" style="margin-left:18px;margin-top:-10px">
+              <li>English or French as a second language was not more than half your study</li>
+              <li>you studied at a school inside Canada, not a foreign campus</li>
+              <li>you were enrolled full time and physically present in Canada for at least eight months</li>
+              <li>you did not study under an award requiring you to return home after graduation</li>
+            </ul>
+            <div class="crsc-field">
+              <select id="crsc-canedu">
+                <option value="none" selected>No Canadian credential</option>
+                <option value="secondary">Secondary (high school) or less</option>
+                <option value="short">One- or two-year diploma or certificate</option>
+                <option value="long">Three years or longer, or a master's, professional or doctoral degree</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <div class="crsc-sec"><h4>Official languages</h4></div>
+
+        <!-- 5 first language -->
+        <section class="crsc-q" id="q5">
+          <div class="crsc-q-top">
+            <span class="crsc-num">5</span>
+            <div class="crsc-q-title"><h3>Your first official language</h3></div>
+            <span class="crsc-pts" id="pts-5">0 pts</span>
+          </div>
+          <div class="crsc-q-body">
+            <p class="crsc-help">Test results must be less than two years old for every Express Entry program, even if English or French is your first language. Enter your raw scores and this tool converts them using the official IRCC equivalency charts.</p>
+            <div class="crsc-field">
+              <label for="crsc-test1">Which test did you take?</label>
+              <select id="crsc-test1">
+                <option value="ielts" selected>IELTS General Training</option>
+                <option value="celpip">CELPIP-General</option>
+                <option value="pte">PTE Core</option>
+                <option value="tef">TEF Canada</option>
+                <option value="tcf">TCF Canada</option>
+              </select>
+            </div>
+            <div class="crsc-field" id="crsc-chart1-wrap" hidden>
+              <label for="crsc-chart1">Which TEF chart applies?</label>
+              <select id="crsc-chart1">
+                <option value="old" selected>Équivalence ancien score (what IRCC asks for)</option>
+                <option value="new">Test taken after 10 Dec 2023 (score / 699)</option>
+                <option value="mid">Test taken 1 Oct 2019 to 10 Dec 2023</option>
+              </select>
+            </div>
+            <div class="crsc-quad" id="crsc-ab1"></div>
+            <div class="crsc-note" id="crsc-tef-note" hidden>
+              IRCC instructs applicants to enter scores from the <strong>Équivalence ancien score</strong> column of your attestation, whatever date you sat the test. Entering the / 699 column produces the wrong NCLC level.
+            </div>
+          </div>
+        </section>
+
+        <!-- 6 second language -->
+        <section class="crsc-q" id="q6">
+          <div class="crsc-q-top">
+            <span class="crsc-num">6</span>
+            <div class="crsc-q-title"><h3>Do you have second official language results?</h3></div>
+            <span class="crsc-pts" id="pts-6">0 pts</span>
+          </div>
+          <div class="crsc-q-body">
+            <p class="crsc-help">Your second language must be the other official language. Reaching NCLC 7 in all four French abilities also unlocks a separate bonus of 25 or 50 points, shown here.</p>
+            <div class="crsc-field">
+              <label for="crsc-test2">Which test did you take?</label>
+              <select id="crsc-test2"><option value="none">No second language test</option></select>
+            </div>
+            <div id="crsc-second-wrap" hidden>
+              <div class="crsc-field" id="crsc-chart2-wrap" hidden>
+                <label for="crsc-chart2">Which TEF chart applies?</label>
+                <select id="crsc-chart2">
+                  <option value="old" selected>Équivalence ancien score (what IRCC asks for)</option>
+                  <option value="new">Test taken after 10 Dec 2023 (score / 699)</option>
+                  <option value="mid">Test taken 1 Oct 2019 to 10 Dec 2023</option>
+                </select>
+              </div>
+              <div class="crsc-quad" id="crsc-ab2"></div>
+            </div>
+            <div class="crsc-note" id="crsc-fr-note" hidden></div>
+          </div>
+        </section>
+
+        <div class="crsc-sec"><h4>Work experience</h4></div>
+
+        <!-- 7 canadian experience -->
+        <section class="crsc-q" id="q7">
+          <div class="crsc-q-top">
+            <span class="crsc-num">7</span>
+            <div class="crsc-q-title"><h3>How many years of skilled work experience do you have in Canada?</h3></div>
+            <span class="crsc-pts" id="pts-7">0 pts</span>
+          </div>
+          <div class="crsc-q-body">
+            <p class="crsc-help">In the last 10 years. It must have been paid and full-time, or the equal amount in part-time. You must have been physically in Canada working for a Canadian employer. Skilled work means NOC TEER 0, 1, 2 or 3.</p>
+            <div class="crsc-field">
+              <select id="crsc-canwork">
+                <option value="0" selected>None or less than a year</option>
+                <option value="1">1 year</option>
+                <option value="2">2 years</option>
+                <option value="3">3 years</option>
+                <option value="4">4 years</option>
+                <option value="5">5 years or more</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8 high-wage canadian experience -->
+        <section class="crsc-q" id="q8">
+          <div class="crsc-q-top">
+            <span class="crsc-num">8</span>
+            <div class="crsc-q-title"><h3>Is any of that Canadian experience in a high-wage occupation?</h3></div>
+            <span class="crsc-pts" id="pts-8">0 pts</span>
+          </div>
+          <div class="crsc-q-body">
+            <p class="crsc-help">New on 3 November 2026. You need at least 1 year, or 1,560 hours, of paid skilled Canadian experience in one or more NOCs on the IRCC high-wage list. It can come from more than one job and more than one NOC, up to 30 hours per week combined. The full IRCC list is built into the dropdown, so you do not have to look up your wage tier.</p>
+            <div class="crsc-field">
+              <label for="crsc-hwexp">Select the occupation you worked in</label>
+              <select id="crsc-hwexp"></select>
+            </div>
+            <div class="crsc-note" id="crsc-hwexp-locked" hidden>
+              This bonus needs at least 1 year of Canadian experience. Answer question 7 with one year or more first.
+            </div>
+          </div>
+        </section>
+
+        <!-- 9 foreign experience -->
+        <section class="crsc-q" id="q9">
+          <div class="crsc-q-top">
+            <span class="crsc-num">9</span>
+            <div class="crsc-q-title"><h3>How many years of foreign skilled work experience do you have?</h3></div>
+            <span class="crsc-pts" id="pts-9">0 pts</span>
+          </div>
+          <div class="crsc-q-body">
+            <p class="crsc-help">In the last 10 years, outside Canada, in a NOC TEER 0, 1, 2 or 3 occupation. Foreign experience scores nothing by itself. It pays out through skill transferability when combined with strong language results or Canadian experience, which is why the points here can change when you edit questions 5 and 7.</p>
+            <div class="crsc-field">
+              <select id="crsc-forwork">
+                <option value="0" selected>None or less than a year</option>
+                <option value="1">1 year</option>
+                <option value="2">2 years</option>
+                <option value="3">3 years or more</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- 10 certificate -->
+        <section class="crsc-q" id="q10">
+          <div class="crsc-q-top">
+            <span class="crsc-num">10</span>
+            <div class="crsc-q-title"><h3>Do you have a certificate of qualification in a skilled trade?</h3></div>
+            <span class="crsc-pts" id="pts-10">0 pts</span>
+          </div>
+          <div class="crsc-q-body">
+            <p class="crsc-help">Issued by a Canadian province, territory or federal body after they assessed your training and you passed a certification exam. This is not the same as a nomination from a province or territory.</p>
+            <div class="crsc-field">
+              <select id="crsc-cert"><option value="no" selected>No</option><option value="yes">Yes</option></select>
+            </div>
+          </div>
+        </section>
+
+        <!-- 11 job offer -->
+        <section class="crsc-q" id="q11">
+          <div class="crsc-q-top">
+            <span class="crsc-num">11</span>
+            <div class="crsc-q-title"><h3>Do you have a valid job offer in a high-wage occupation?</h3></div>
+            <span class="crsc-pts" id="pts-11">0 pts</span>
+          </div>
+          <div class="crsc-q-body">
+            <p class="crsc-help">A valid offer must be full-time, in a skilled high-wage occupation, and for at least one year from the time you become a permanent resident. No LMIA is required since 3 November 2026. An offer is not valid if your employer is an embassy, high commission or consulate in Canada, or is on the IRCC list of ineligible employers.</p>
+            <div class="crsc-field">
+              <label for="crsc-joboffer">Select the occupation of the job offer</label>
+              <select id="crsc-joboffer"></select>
+            </div>
+            <div class="crsc-note crsc-flag" id="crsc-route-note" hidden></div>
+          </div>
+        </section>
+
+        <div class="crsc-sec"><h4>Additional points</h4></div>
+
+        <!-- 12 nomination -->
+        <section class="crsc-q" id="q12">
+          <div class="crsc-q-top">
+            <span class="crsc-num">12</span>
+            <div class="crsc-q-title"><h3>Do you have a nomination certificate from a province or territory?</h3></div>
+            <span class="crsc-pts" id="pts-12">0 pts</span>
+          </div>
+          <div class="crsc-q-body">
+            <p class="crsc-help">A provincial nomination is worth 600 points on its own, which is why nomination-backed rounds draw so far above the rest.</p>
+            <div class="crsc-field">
+              <select id="crsc-pnp"><option value="no" selected>No</option><option value="yes">Yes</option></select>
+            </div>
+          </div>
+        </section>
+
+        <!-- 13 sibling -->
+        <section class="crsc-q" id="q13">
+          <div class="crsc-q-top">
+            <span class="crsc-num">13</span>
+            <div class="crsc-q-title"><h3>Do you have a brother or sister living in Canada?</h3></div>
+            <span class="crsc-pts" id="pts-13">0 pts</span>
+          </div>
+          <div class="crsc-q-body">
+            <p class="crsc-help">They must be 18 or older, a Canadian citizen or permanent resident, and share a parent with you or your partner, by blood, marriage, common-law partnership or adoption.</p>
+            <div class="crsc-field">
+              <select id="crsc-sibling"><option value="no" selected>No</option><option value="yes">Yes</option></select>
+            </div>
+          </div>
+        </section>
+
+        <!-- 14 partner -->
+        <div class="crsc-sec" id="crsc-sp-sec" hidden><h4>Your partner</h4></div>
+        <section class="crsc-q" id="q14" hidden>
+          <div class="crsc-q-top">
+            <span class="crsc-num">14</span>
+            <div class="crsc-q-title"><h3>Your partner's education, work and language</h3></div>
+            <span class="crsc-pts" id="pts-14">0 pts</span>
+          </div>
+          <div class="crsc-q-body">
+            <p class="crsc-help">These points apply only because your partner is coming with you and is not already a Canadian citizen or permanent resident.</p>
+            <div class="crsc-field">
+              <label for="crsc-sp-edu">Partner's highest level of education</label>
+              <select id="crsc-sp-edu">
+                <option value="phd">Doctoral (PhD) level degree</option>
+                <option value="masters">Master's, or professional degree for a licensed profession</option>
+                <option value="twoOrMore">Two or more credentials, at least one from a 3+ year program</option>
+                <option value="bachelor">Bachelor's degree or 3+ year program</option>
+                <option value="twoYear">Two-year degree, diploma or certificate</option>
+                <option value="oneYear">One-year degree, diploma or certificate</option>
+                <option value="secondary">Secondary school (high school)</option>
+                <option value="none" selected>Less than secondary school</option>
+              </select>
+            </div>
+            <div class="crsc-field">
+              <label for="crsc-sp-work">Partner's skilled work experience in Canada, last 10 years</label>
+              <select id="crsc-sp-work">
+                <option value="0" selected>None or less than a year</option>
+                <option value="1">1 year</option><option value="2">2 years</option>
+                <option value="3">3 years</option><option value="4">4 years</option>
+                <option value="5">5 years or more</option>
+              </select>
+            </div>
+            <div class="crsc-field">
+              <label for="crsc-sp-test">Partner's language test</label>
+              <select id="crsc-sp-test">
+                <option value="none" selected>No test taken</option>
+                <option value="ielts">IELTS General Training</option>
+                <option value="celpip">CELPIP-General</option>
+                <option value="pte">PTE Core</option>
+                <option value="tef">TEF Canada</option>
+                <option value="tcf">TCF Canada</option>
+              </select>
+            </div>
+            <div id="crsc-sp-scores" hidden>
+              <div class="crsc-field" id="crsc-chartsp-wrap" hidden>
+                <label for="crsc-chartsp">Which TEF chart applies?</label>
+                <select id="crsc-chartsp">
+                  <option value="old" selected>Équivalence ancien score (what IRCC asks for)</option>
+                  <option value="new">Test taken after 10 Dec 2023 (score / 699)</option>
+                  <option value="mid">Test taken 1 Oct 2019 to 10 Dec 2023</option>
+                </select>
+              </div>
+              <div class="crsc-quad" id="crsc-absp"></div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- ============== RESULTS ============== -->
+      <aside class="crsc-panel">
+        <div class="crsc-score">
+          <div class="crsc-score-label">Your CRS score</div>
+          <div class="crsc-score-num" id="crsc-total">0</div>
+          <div class="crsc-score-of">out of <span id="crsc-max">1270</span></div>
+
+          <div class="crsc-bar"><i id="crsc-bar"></i><u id="crsc-mark"></u></div>
+          <div class="crsc-bar-cap"><span>0</span><span id="crsc-cut-lbl">516</span><span id="crsc-max2">1270</span></div>
+
+          <div class="crsc-verdict" id="crsc-verdict">Answer the questions to see your score build.</div>
+
+          <div class="crsc-bd" id="crsc-bd"></div>
+
+          <div class="crsc-grand"><span>Grand total</span><span id="crsc-grand">0</span></div>
+          <button type="button" class="crsc-reset" id="crsc-reset">Reset all answers</button>
+        </div>
+
+        <div class="crsc-side">
+          <h4>What moves your score most</h4>
+          <p class="sub">Real point gains, recalculated from your own answers.</p>
+          <div id="crsc-levers"></div>
+        </div>
+
+        <div class="crsc-cta">
+          <h4>Get a plan for these points</h4>
+          <p>Professionals at TNC will review your profile, confirm your NOC and ECA, and map the fastest route to a score that gets invited.</p>
+          <a class="crsc-btn" href="https://tncimmigration.com/book-appointment/" target="_blank" rel="noopener">Book a consultation</a>
+          <a class="crsc-btn crsc-ghost" href="https://tncimmigration.com/start-assessment/">Start a free assessment</a>
+          <div class="crsc-lead">
+            <div class="crsc-field"><label for="crsc-lead-name">Name</label><input type="text" id="crsc-lead-name" autocomplete="name" placeholder="Your full name"></div>
+            <div class="crsc-field"><label for="crsc-lead-email">Email</label><input type="email" id="crsc-lead-email" autocomplete="email" placeholder="you@example.com"></div>
+            <div class="crsc-field"><label for="crsc-lead-phone">Phone</label><input type="tel" id="crsc-lead-phone" autocomplete="tel" placeholder="+1"></div>
+            <button type="button" class="crsc-btn crsc-ghost" id="crsc-lead-send" style="margin-top:4px">Request a callback</button>
+            <p class="crsc-lead-note">A TNC representative will call you back with your score, your full point breakdown and the gaps we can close.</p>
+            <p class="crsc-lead-msg" id="crsc-lead-msg" hidden></p>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+
+  <div class="crsc-foot">
+    <p><strong>Please note:</strong> This calculator is for general guidance only. Results could vary as IRCC updates its programs, criteria and point values. Do not take any decision directly based on this calculator. Always consult a Regulated Canadian Immigration Consultant (RCIC) first to assess your eligibility. Where this tool and the official Express Entry system disagree, the official system governs under the <em>Immigration and Refugee Protection Act</em>, its regulations and the Ministerial Instructions.</p>
+    <p>Criteria current as of <strong>3 November 2026</strong>, the day the new rules took effect. Sources: IRCC <a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/check-score/crs-criteria.html" target="_blank" rel="noopener">CRS criteria</a>, <a href="https://www.canada.ca/en/immigration-refugees-citizenship/services/immigrate-canada/express-entry/check-score/high-wage.html" target="_blank" rel="noopener">high-wage occupations list</a> and <a href="https://www.canada.ca/en/immigration-refugees-citizenship/corporate/publications-manuals/operational-bulletins-manuals/standard-requirements/language-requirements/test-equivalency-charts.html" target="_blank" rel="noopener">language test equivalency charts</a>.</p>
+  </div>
+
+  <div class="crsc-dock">
+    <div><div class="l">CRS score</div><div class="n" id="crsc-dock">0</div></div>
+    <a class="crsc-btn" href="https://tncimmigration.com/book-appointment/" target="_blank" rel="noopener">Book a consult</a>
+  </div>
+</div>
+
+<script>
+var LANG = {
+  celpip:{lang:"en",label:"CELPIP-General",min:1,max:12,step:1,
+    t:{R:{10:10,9:9,8:8,7:7,6:6,5:5,4:4},W:{10:10,9:9,8:8,7:7,6:6,5:5,4:4},
+       L:{10:10,9:9,8:8,7:7,6:6,5:5,4:4},S:{10:10,9:9,8:8,7:7,6:6,5:5,4:4}}},
+  ielts:{lang:"en",label:"IELTS General Training",min:0,max:9,step:0.5,
+    t:{R:{10:8.0,9:7.0,8:6.5,7:6.0,6:5.0,5:4.0,4:3.5},
+       W:{10:7.5,9:7.0,8:6.5,7:6.0,6:5.5,5:5.0,4:4.0},
+       L:{10:8.5,9:8.0,8:7.5,7:6.0,6:5.5,5:5.0,4:4.5},
+       S:{10:7.5,9:7.0,8:6.5,7:6.0,6:5.5,5:5.0,4:4.0}}},
+  pte:{lang:"en",label:"PTE Core",min:10,max:90,step:1,
+    t:{R:{10:88,9:78,8:69,7:60,6:51,5:42,4:33},
+       W:{10:90,9:88,8:79,7:69,6:60,5:51,4:41},
+       L:{10:89,9:82,8:71,7:60,6:50,5:39,4:28},
+       S:{10:89,9:84,8:76,7:68,6:59,5:51,4:42}}},
+  tcf:{lang:"fr",label:"TCF Canada",
+    ranges:{R:[0,699],W:[0,20],L:[0,699],S:[0,20]},
+    t:{R:{10:549,9:524,8:499,7:453,6:406,5:375,4:342},
+       W:{10:16,9:14,8:12,7:10,6:7,5:6,4:4},
+       L:{10:549,9:523,8:503,7:458,6:398,5:369,4:331},
+       S:{10:16,9:14,8:12,7:10,6:7,5:6,4:4}}},
+  tef:{lang:"fr",label:"TEF Canada",charts:{
+    old:{ranges:{R:[0,300],W:[0,450],L:[0,360],S:[0,450]},
+      t:{R:{10:263,9:248,8:233,7:207,6:181,5:151,4:121},
+         W:{10:393,9:371,8:349,7:310,6:271,5:226,4:181},
+         L:{10:316,9:298,8:280,7:249,6:217,5:181,4:145},
+         S:{10:393,9:371,8:349,7:310,6:271,5:226,4:181}}},
+    "new":{ranges:{R:[0,699],W:[0,699],L:[0,699],S:[0,699]},
+      t:{R:{10:546,9:503,8:462,7:434,6:393,5:352,4:306},
+         W:{10:558,9:512,8:472,7:428,6:379,5:330,4:268},
+         L:{10:546,9:503,8:462,7:434,6:393,5:352,4:306},
+         S:{10:556,9:518,8:494,7:456,6:422,5:387,4:328}}},
+    mid:{ranges:{R:[0,699],W:[0,699],L:[0,699],S:[0,699]},
+      t:{R:{10:566,9:533,8:500,7:450,6:400,5:350,4:300},
+         W:{10:566,9:533,8:500,7:450,6:400,5:350,4:300},
+         L:{10:566,9:533,8:500,7:450,6:400,5:350,4:300},
+         S:{10:566,9:533,8:500,7:450,6:400,5:350,4:300}}}
+  }}
+};
+
+function tableFor(test, chart, ability){
+  var d = LANG[test];
+  if(!d) return null;
+  if(d.charts) return d.charts[chart || "old"].t[ability];
+  return d.t[ability];
+}
+function toCLB(test, chart, ability, raw){
+  if(raw === "" || raw === null || raw === undefined || isNaN(raw)) return null;
+  var t = tableFor(test, chart, ability);
+  if(!t) return null;
+  var v = Number(raw);
+  for(var lvl = 10; lvl >= 4; lvl--){ if(v >= t[lvl]) return lvl; }
+  return 0;
+}
+
+/* ===================== CRS point tables ===================== */
+var AGE = {17:[0,0],18:[90,99],19:[95,105],20:[100,110],30:[95,105],31:[90,99],32:[85,94],
+  33:[80,88],34:[75,83],35:[70,77],36:[65,72],37:[60,66],38:[55,61],39:[50,55],
+  40:[45,50],41:[35,39],42:[25,28],43:[15,17],44:[5,6],45:[0,0]};
+function agePoints(age, spouse){
+  var k;
+  if(age <= 17) k = 17; else if(age >= 45) k = 45;
+  else if(age >= 20 && age <= 29) k = 20; else k = age;
+  return AGE[k][spouse ? 0 : 1];
+}
+var EDU = {none:[0,0],secondary:[28,30],oneYear:[84,90],twoYear:[91,98],
+  bachelor:[112,120],twoOrMore:[119,128],masters:[126,135],phd:[140,150]};
+var SP_EDU = {none:0,secondary:2,oneYear:6,twoYear:7,bachelor:8,twoOrMore:9,masters:10,phd:10};
+var CWE = {0:[0,0],1:[35,40],2:[46,53],3:[56,64],4:[63,72],5:[70,80]};
+
+/* =====================================================================
+   LABOUR MARKET INTEGRATION FACTOR  -  in force 3 November 2026
+   Pays the higher of:
+     a) Canadian work duration (CWE above) + a high-wage bonus of 70/40/20
+     b) a qualifying job offer in a high-wage occupation: 100/70/50
+   Capped at 150 without a partner, 140 with one. Never combined.
+   ===================================================================== */
+/* IRCC Express Entry high-wage occupations list, in force 3 Nov 2026.
+   Tier A = 2x median, Tier B = 1.5x, Tier C = 1.3x the average median wage.
+   Source: canada.ca/.../express-entry/check-score/high-wage.html            */
+var HW_A = "00011|Senior government managers and officials\n00012|Senior managers - financial, communications and other business services\n00013|Senior managers - health, education, social and community services and membership organizations\n10010|Financial managers\n10011|Human resources managers\n10012|Purchasing managers\n10020|Insurance, real estate and financial brokerage managers\n10021|Banking, credit and other investment managers\n20010|Engineering managers\n20011|Architecture and science managers\n20012|Computer and information systems managers\n21330|Mining engineers\n21332|Petroleum engineers\n31100|Specialists in clinical and laboratory medicine\n31101|Specialists in surgery\n31102|General practitioners and family physicians\n31103|Veterinarians\n31302|Nurse practitioners\n31303|Physician assistants, midwives and allied health professionals\n40010|Government managers - health and social policy development and program administration\n40011|Government managers - economic analysis, policy development and program administration\n40012|Government managers - education policy development and program administration\n40019|Other managers in public administration\n40040|Commissioned police officers and related occupations in public protection services\n40041|Fire chiefs and senior firefighting officers\n41100|Judges\n41101|Lawyers and Quebec notaries\n41200|University professors and lecturers\n60010|Corporate sales managers\n80010|Managers in natural resources production and fishing\n90011|Utilities managers";
+var HW_B = "00014|Senior managers - trade, broadcasting and other services\n00015|Senior managers - construction, transportation, production and utilities\n10019|Other administrative services managers\n10022|Advertising, marketing and public relations managers\n10029|Other business services managers\n10030|Telecommunication carriers managers\n11103|Securities agents, investment dealers and brokers\n11201|Professional occupations in business management consulting\n21100|Physicists and astronomers\n21102|Geoscientists and oceanographers\n21103|Meteorologists and climatologists\n21109|Other professional occupations in physical sciences\n21111|Forestry professionals\n21120|Public and environmental health and safety professionals\n21202|Urban and land use planners\n21210|Mathematicians, statisticians and actuaries\n21211|Data scientists\n21220|Cybersecurity specialists\n21221|Business systems specialists\n21222|Information systems specialists\n21223|Database analysts and data administrators\n21230|Computer systems developers and programmers\n21231|Software engineers and designers\n21232|Software developers and programmers\n21300|Civil engineers\n21301|Mechanical engineers\n21310|Electrical and electronics engineers\n21311|Computer engineers (except software engineers and designers)\n21320|Chemical engineers\n21321|Industrial and manufacturing engineers\n21322|Metallurgical and materials engineers\n21331|Geological engineers\n21390|Aerospace engineers\n21399|Other professional engineers\n22231|Engineering inspectors and regulatory officers\n22312|Industrial instrument technicians and mechanics\n30010|Managers in health care\n31110|Dentists\n31112|Audiologists and speech-language pathologists\n31120|Pharmacists\n31200|Psychologists\n31202|Physiotherapists\n31203|Occupational therapists\n31300|Nursing coordinators and supervisors\n31301|Registered nurses and registered psychiatric nurses\n32111|Dental hygienists and dental therapists\n40020|Administrators - post-secondary education and vocational training\n40021|School principals and administrators of elementary and secondary education\n40030|Managers in social, community and correctional services\n40042|Commissioned officers of the Canadian Armed Forces\n41210|College and other vocational instructors\n41220|Secondary school teachers\n41221|Elementary school and kindergarten teachers\n41310|Police investigators and other investigative occupations\n41311|Probation and parole officers\n41320|Educational counsellors\n41401|Economists and economic policy researchers and analysts\n41402|Business development officers and market researchers and analysts\n41404|Health policy researchers, consultants and program officers\n41407|Program officers unique to government\n42100|Police officers (except commissioned)\n42101|Firefighters\n50010|Library, archive, museum and art gallery managers\n50011|Managers - publishing, motion pictures, broadcasting and performing arts\n51100|Librarians\n70010|Construction managers\n70012|Facility operation and maintenance managers\n70020|Managers in transportation\n70021|Postal and courier services managers\n72011|Contractors and supervisors, electrical trades and telecommunications occupations\n72012|Contractors and supervisors, pipefitting trades\n72023|Supervisors, railway transport operations\n72103|Boilermakers\n72202|Power system electricians\n72203|Electrical power line and cable workers\n72301|Steamfitters, pipefitters and sprinkler system installers\n72406|Elevator constructors and mechanics\n72600|Air pilots, flight engineers and flying instructors\n72601|Air traffic controllers and related occupations\n72604|Railway traffic controllers and marine traffic regulators\n73310|Railway and yard locomotive engineers\n82020|Supervisors, mining and quarrying\n82021|Contractors and supervisors, oil and gas drilling and services\n83101|Oil and gas well drillers, servicers, testers and related workers\n90010|Manufacturing managers\n92011|Supervisors, petroleum, gas and chemical processing and utilities\n92100|Power engineers and power systems operators\n93100|Central control and process operators, mineral and metal processing\n93101|Central control and process operators, petroleum, gas and chemical processing";
+var HW_C = "00010|Legislators\n11100|Financial auditors and accountants\n11101|Financial and investment analysts\n11102|Financial advisors\n11109|Other financial officers\n11200|Human resources professionals\n12201|Insurance adjusters and claims examiners\n12203|Assessors, business valuators and appraisers\n21101|Chemists\n21110|Biologists and related scientists\n21112|Agricultural representatives, consultants and specialists\n21200|Architects\n21201|Landscape architects\n21203|Land surveyors\n21234|Web developers and programmers\n22214|Technical occupations in geomatics and meteorology\n22232|Occupational health and safety specialists\n22233|Construction inspectors\n22310|Electrical and electronics engineering technologists and technicians\n22313|Aircraft instrument, electrical and avionics mechanics, technicians and inspectors\n31121|Dietitians and nutritionists\n32102|Paramedical occupations\n32103|Respiratory therapists, clinical perfusionists and cardiopulmonary technologists\n32120|Medical laboratory technologists\n32121|Medical radiation technologists\n32122|Medical sonographers\n41300|Social workers\n41400|Natural and applied science policy researchers, consultants and program officers\n41403|Social policy researchers, consultants and program officers\n41405|Education policy researchers, consultants and program officers\n41409|Other professional occupations in social science\n43201|Correctional service officers\n43203|Border services, customs, and immigration officers\n50012|Recreation, sports and fitness program and service directors\n51101|Conservators and curators\n51102|Archivists\n51111|Authors and writers (except technical)\n51112|Technical writers\n51120|Producers, directors, choreographers and related occupations\n52112|Broadcast technicians\n60020|Retail and wholesale trade managers\n60031|Accommodation service managers\n60040|Managers in customer and personal services\n72010|Contractors and supervisors, machining, metal forming, shaping and erecting trades and related occupations\n72013|Contractors and supervisors, carpentry trades\n72014|Contractors and supervisors, other construction trades, installers, repairers and servicers\n72020|Contractors and supervisors, mechanic trades\n72021|Contractors and supervisors, heavy equipment operator crews\n72102|Sheet metal workers\n72105|Ironworkers\n72201|Industrial electricians\n72302|Gas fitters\n72320|Bricklayers\n72321|Insulators\n72401|Heavy-duty equipment mechanics\n72403|Railway carmen/women\n72404|Aircraft mechanics and aircraft inspectors\n72500|Crane operators\n72602|Deck officers, water transport\n72603|Engineer officers, water transport\n73311|Railway conductors and brakemen/women\n82010|Supervisors, logging and forestry\n83100|Underground production and development miners\n83120|Fishing masters and officers\n92010|Supervisors, mineral and metal processing\n93102|Pulping, papermaking and coating control operators";
+
+var HW_TIERS = [
+  { key:"A", label:"At least 2\u00d7 the average median wage", exp:70, job:100, raw:HW_A },
+  { key:"B", label:"At least 1.5\u00d7, under 2\u00d7",          exp:40, job:70,  raw:HW_B },
+  { key:"C", label:"At least 1.3\u00d7, under 1.5\u00d7",        exp:20, job:50,  raw:HW_C }
+];
+var HW_BY_CODE = {};
+HW_TIERS.forEach(function(t){
+  t.rows = t.raw.trim().split("\n").map(function(line){
+    var p = line.split("|");
+    HW_BY_CODE[p[0]] = t.key;
+    return { code:p[0], job:p[1] };
+  });
+});
+var HW_EXP = { A:70, B:40, C:20 };
+var HW_JOB = { A:100, B:70, C:50 };
+var LMI_MAX = { spouse:140, single:150 };
+var SP_CWE = {0:0,1:5,2:7,3:8,4:9,5:10};
+
+function firstLangAbility(clb, spouse){
+  if(clb === null || clb < 4) return 0;
+  if(clb <= 5) return 6;
+  if(clb === 6) return spouse ? 8 : 9;
+  if(clb === 7) return spouse ? 16 : 17;
+  if(clb === 8) return spouse ? 22 : 23;
+  if(clb === 9) return spouse ? 29 : 31;
+  return spouse ? 32 : 34;
+}
+function secondLangAbility(clb){
+  if(clb === null || clb <= 4) return 0;
+  if(clb <= 6) return 1;
+  if(clb <= 8) return 3;
+  return 6;
+}
+function spouseLangAbility(clb){
+  if(clb === null || clb <= 4) return 0;
+  if(clb <= 6) return 1;
+  if(clb <= 8) return 3;
+  return 5;
+}
+function eduTier(edu){
+  if(edu === "none" || edu === "secondary") return 0;
+  if(edu === "twoOrMore" || edu === "masters" || edu === "phd") return 2;
+  return 1;
+}
+function tierPoints(tier, high){
+  if(tier === 0) return 0;
+  if(tier === 1) return high ? 25 : 13;
+  return high ? 50 : 25;
+}
+function fweTier(years){ if(years <= 0) return 0; return years >= 3 ? 2 : 1; }
+
+function computeCRS(a){
+  var spouse = a.hasSpouse;
+  var minFirst = Math.min.apply(null, a.first);
+  var out = {};
+
+  out.age = agePoints(a.age, spouse);
+  out.education = EDU[a.education][spouse ? 0 : 1];
+  out.firstLang = 0;
+  for(var i = 0; i < 4; i++) out.firstLang += firstLangAbility(a.first[i], spouse);
+  out.secondLang = 0;
+  if(a.second){
+    for(var j = 0; j < 4; j++) out.secondLang += secondLangAbility(a.second[j]);
+    out.secondLang = Math.min(out.secondLang, spouse ? 22 : 24);
+  }
+  /* ---- Labour Market Integration factor (3 Nov 2026) ---- */
+  out.canWork = CWE[a.canWork][spouse ? 0 : 1];
+  out.hwExp = (a.canWork >= 1 && a.hwExpTier) ? (HW_EXP[a.hwExpTier] || 0) : 0;
+  out.expRoute = out.canWork + out.hwExp;
+  out.jobOffer = a.jobTier ? (HW_JOB[a.jobTier] || 0) : 0;
+  out.lmiRoute = out.jobOffer > out.expRoute ? "job" : "experience";
+  out.lmi = Math.min(Math.max(out.expRoute, out.jobOffer), spouse ? LMI_MAX.spouse : LMI_MAX.single);
+
+  out.core = out.age + out.education + out.firstLang + out.secondLang + out.lmi;
+
+  out.spEdu = 0; out.spLang = 0; out.spWork = 0;
+  if(spouse){
+    out.spEdu = SP_EDU[a.spEdu];
+    if(a.spLang){
+      for(var k = 0; k < 4; k++) out.spLang += spouseLangAbility(a.spLang[k]);
+      out.spLang = Math.min(out.spLang, 20);
+    }
+    out.spWork = SP_CWE[a.spWork];
+  }
+  out.spouse = out.spEdu + out.spLang + out.spWork;
+
+  var langHigh = minFirst >= 9, langMid = minFirst >= 7;
+  var et = eduTier(a.education);
+  var eduLang = langHigh ? tierPoints(et, true) : (langMid ? tierPoints(et, false) : 0);
+  var eduWork = a.canWork >= 2 ? tierPoints(et, true) : (a.canWork === 1 ? tierPoints(et, false) : 0);
+  out.stEduLang = eduLang; out.stEduWork = eduWork;
+  out.stEducation = Math.min(eduLang + eduWork, 50);
+
+  var ft = fweTier(a.forWork);
+  var fweLang = langHigh ? tierPoints(ft, true) : (langMid ? tierPoints(ft, false) : 0);
+  var fweWork = a.canWork >= 2 ? tierPoints(ft, true) : (a.canWork === 1 ? tierPoints(ft, false) : 0);
+  out.stFweLang = fweLang; out.stFweWork = fweWork;
+  out.stForeign = Math.min(fweLang + fweWork, 50);
+
+  out.stCert = 0;
+  if(a.cert) out.stCert = minFirst >= 7 ? 50 : (minFirst >= 5 ? 25 : 0);
+  out.transfer = Math.min(out.stEducation + out.stForeign + out.stCert, 100);
+
+  out.sibling = a.sibling ? 15 : 0;
+  out.canEdu = a.canEdu === "long" ? 30 : (a.canEdu === "short" ? 15 : 0);
+  out.pnp = a.pnp ? 600 : 0;
+
+  out.french = 0;
+  var fr = a.frenchCLB, en = a.englishCLB;
+  if(fr && Math.min.apply(null, fr) >= 7){
+    if(!en || Math.min.apply(null, en) <= 4) out.french = 25;
+    else out.french = 50;
+  }
+  out.additional = out.sibling + out.canEdu + out.pnp + out.french;
+
+  out.total = Math.min(out.core + out.spouse + out.transfer + out.additional, CRS_MAX);
+  return out;
+}
+
+/* =====================================================================
+   2026 draw benchmarks. UPDATE AFTER EACH ROUND OF INVITATIONS.
+   ===================================================================== */
+var CRS_MAX = 1270;  /* 1200 until 2 Nov 2026, 1270 from 3 Nov 2026 */
+var CEC_CUT = 516;   /* lowest score invited, latest CEC round BEFORE the change */
+var PNP_CUT = 744;   /* lowest score invited, latest PNP round BEFORE the change */
+var DRAWS_PAUSED = true;  /* set false once IRCC resumes invitation rounds */
+
+/* ===================== DOM ===================== */
+var ABILITIES = [["S","Speaking"],["L","Listening"],["R","Reading"],["W","Writing"]];
+var $ = function(id){ return document.getElementById(id); };
+
+(function buildAges(){
+  var h = '<option value="" selected>Select your age</option>';
+  h += '<option value="17">17 years of age or less</option>';
+  for(var i = 18; i <= 44; i++) h += '<option value="'+i+'">'+i+' years of age</option>';
+  h += '<option value="45">45 years of age or more</option>';
+  $("crsc-age").innerHTML = h;
+})();
+
+/* Two dropdowns over the official IRCC high-wage list, grouped by wage tier. */
+function buildHighWage(){
+  function html(noneLabel, pts){
+    var h = '<option value="">' + noneLabel + '</option>';
+    HW_TIERS.forEach(function(t){
+      h += '<optgroup label="' + t.label + ' \u2014 ' + t[pts] + ' points">';
+      t.rows.forEach(function(r){
+        h += '<option value="' + r.code + '">' + r.code + ' \u2014 ' + r.job + '</option>';
+      });
+      h += '</optgroup>';
+    });
+    return h;
+  }
+  $("crsc-hwexp").innerHTML   = html("No, or not on the high-wage list", "exp");
+  $("crsc-joboffer").innerHTML = html("No valid job offer", "job");
+}
+
+function rangeFor(test, chart, ability){
+  var d = LANG[test];
+  if(d.charts) return d.charts[chart || "old"].ranges[ability];
+  if(d.ranges) return d.ranges[ability];
+  return [d.min, d.max];
+}
+function stepFor(test){ return LANG[test].step ? LANG[test].step : 1; }
+
+function buildAbilities(containerId, prefix, test, chart){
+  var h = "";
+  for(var i = 0; i < ABILITIES.length; i++){
+    var code = ABILITIES[i][0], name = ABILITIES[i][1];
+    var r = rangeFor(test, chart, code);
+    h += '<div class="crsc-field">' +
+      '<label for="'+prefix+code+'">'+name+'</label>' +
+      '<input type="number" id="'+prefix+code+'" min="'+r[0]+'" max="'+r[1]+'" step="'+stepFor(test)+'" ' +
+        'inputmode="decimal" placeholder="'+r[0]+' \u2013 '+r[1]+'">' +
+      '<span class="crsc-clb crsc-clb-empty" id="'+prefix+code+'-clb">Enter a score</span>' +
+    '</div>';
+  }
+  $(containerId).innerHTML = h;
+}
+
+function readAbilities(prefix, test, chart, paint){
+  var arr = [], any = false;
+  for(var i = 0; i < ABILITIES.length; i++){
+    var code = ABILITIES[i][0];
+    var el = $(prefix + code);
+    var raw = el && el.value !== "" ? Number(el.value) : null;
+    if(raw !== null && el){
+      var lo = Number(el.min), hi = Number(el.max);
+      if(raw > hi){ raw = hi; el.value = hi; }
+      if(raw < lo){ raw = lo; el.value = lo; }
+    }
+    if(raw !== null) any = true;
+    var clb = toCLB(test, chart, code, raw);
+    arr.push(clb === null ? 0 : clb);
+    if(paint){
+      var out = $(prefix + code + "-clb");
+      var unit = LANG[test].lang === "fr" ? "NCLC" : "CLB";
+      if(clb === null){ out.textContent = "Enter a score"; out.className = "crsc-clb crsc-clb-empty"; }
+      else if(clb === 0){ out.textContent = "Below " + unit + " 4"; out.className = "crsc-clb crsc-clb-low"; }
+      else { out.textContent = unit + " " + clb + (clb === 10 ? " or higher" : ""); out.className = "crsc-clb"; }
+    }
+  }
+  return any ? arr : null;
+}
+
+function refreshSecondOptions(){
+  var t1 = $("crsc-test1").value, lang1 = LANG[t1].lang;
+  var sel = $("crsc-test2"), prev = sel.value;
+  var h = '<option value="none">No second language test</option>';
+  for(var k in LANG){ if(LANG[k].lang !== lang1) h += '<option value="'+k+'">'+LANG[k].label+'</option>'; }
+  sel.innerHTML = h;
+  sel.value = (prev !== "none" && LANG[prev] && LANG[prev].lang !== lang1) ? prev : "none";
+}
+
+function gather(paint){
+  var marital = $("crsc-marital").value;
+  var partnered = (marital === "married" || marital === "common-law");
+  $("crsc-spouse-gate").hidden = !partnered;
+  var hasSpouse = partnered && $("crsc-spouse-pr").value === "no" && $("crsc-spouse-coming").value === "yes";
+  $("q14").hidden = !hasSpouse;
+  $("crsc-sp-sec").hidden = !hasSpouse;
+
+  var t1 = $("crsc-test1").value;
+  var c1 = LANG[t1].charts ? $("crsc-chart1").value : null;
+  $("crsc-chart1-wrap").hidden = !LANG[t1].charts;
+  $("crsc-tef-note").hidden = !LANG[t1].charts;
+  var first = readAbilities("a1", t1, c1, paint) || [0,0,0,0];
+
+  var t2 = $("crsc-test2").value;
+  $("crsc-second-wrap").hidden = (t2 === "none");
+  var second = null, c2 = null;
+  if(t2 !== "none"){
+    c2 = LANG[t2].charts ? $("crsc-chart2").value : null;
+    $("crsc-chart2-wrap").hidden = !LANG[t2].charts;
+    second = readAbilities("a2", t2, c2, paint);
+  }
+
+  var tSp = $("crsc-sp-test").value, spLang = null, cSp = null;
+  $("crsc-sp-scores").hidden = (tSp === "none");
+  if(tSp !== "none"){
+    cSp = LANG[tSp].charts ? $("crsc-chartsp").value : null;
+    $("crsc-chartsp-wrap").hidden = !LANG[tSp].charts;
+    spLang = readAbilities("as", tSp, cSp, paint);
+  }
+
+  var englishCLB = null, frenchCLB = null;
+  if(LANG[t1].lang === "en") englishCLB = first; else frenchCLB = first;
+  if(second){ if(LANG[t2].lang === "en") englishCLB = second; else frenchCLB = second; }
+
+  return {
+    hasSpouse:hasSpouse, partnered:partnered,
+    age:Number($("crsc-age").value),
+    education:$("crsc-edu").value || "none",
+    canEdu:$("crsc-canedu").value,
+    first:first, second:second,
+    englishCLB:englishCLB, frenchCLB:frenchCLB,
+    firstIsFrench:LANG[t1].lang === "fr",
+    canWork:Number($("crsc-canwork").value),
+    forWork:Number($("crsc-forwork").value),
+    cert:$("crsc-cert").value === "yes",
+    hwExpCode:$("crsc-hwexp").value,
+    hwExpTier:HW_BY_CODE[$("crsc-hwexp").value] || null,
+    jobCode:$("crsc-joboffer").value,
+    jobTier:HW_BY_CODE[$("crsc-joboffer").value] || null,
+    pnp:$("crsc-pnp").value === "yes",
+    sibling:$("crsc-sibling").value === "yes",
+    spEdu:$("crsc-sp-edu").value,
+    spWork:Number($("crsc-sp-work").value),
+    spLang:spLang
+  };
+}
+
+function clone(o){
+  var c = {}; for(var k in o) c[k] = Array.isArray(o[k]) ? o[k].slice() : o[k];
+  return c;
+}
+
+/* What a single answer is actually worth: re-run the scorer without it. */
+function marginal(input, total, changes){
+  var m = clone(input);
+  for(var k in changes) m[k] = changes[k];
+  return total - computeCRS(m).total;
+}
+
+function levers(input, base){
+  var list = [], m, r;
+  var minFirst = Math.min.apply(null, input.first);
+  function push(mm, text){ var g = computeCRS(mm).total - base; if(g > 0) list.push({pts:g, text:text}); }
+
+  if(minFirst < 9){
+    m = clone(input); m.first = [9,9,9,9];
+    if(input.firstIsFrench) m.frenchCLB = [9,9,9,9]; else m.englishCLB = [9,9,9,9];
+    push(m, "Reach CLB 9 in all four abilities of your first language.");
+  }
+  if(minFirst >= 7 && minFirst < 10){
+    m = clone(input); m.first = [10,10,10,10];
+    if(input.firstIsFrench) m.frenchCLB = [10,10,10,10]; else m.englishCLB = [10,10,10,10];
+    push(m, "Reach CLB 10 in all four abilities of your first language.");
+  }
+  if(!input.frenchCLB || Math.min.apply(null, input.frenchCLB) < 7){
+    m = clone(input); m.frenchCLB = [7,7,7,7];
+    if(input.firstIsFrench) m.first = [7,7,7,7]; else m.second = [7,7,7,7];
+    push(m, "Score NCLC 7 in all four French abilities on TEF or TCF Canada.");
+  }
+  if(input.canWork < 5){
+    m = clone(input); m.canWork = input.canWork + 1;
+    push(m, "Add one more year of skilled Canadian work experience.");
+  }
+  if(input.jobTier !== "A"){
+    m = clone(input); m.jobTier = "A";
+    push(m, "Secure a valid job offer in an occupation paying at least twice the median wage. No LMIA needed.");
+  }
+  if(input.canWork >= 1 && input.hwExpTier !== "A"){
+    m = clone(input); m.hwExpTier = "A";
+    push(m, "Move your Canadian experience into an occupation paying at least twice the median wage.");
+  }
+  if(input.education !== "phd" && input.education !== "masters"){
+    m = clone(input); m.education = "masters";
+    push(m, "Complete a master's degree, or get an ECA for one you already hold.");
+  }
+  if(!input.sibling){
+    m = clone(input); m.sibling = true;
+    push(m, "Declare a sibling in Canada who is a citizen or permanent resident.");
+  }
+  list.sort(function(a,b){ return b.pts - a.pts; });
+  return list.slice(0,3);
+}
+
+/* ------------------ per-question points chips ------------------ */
+function chip(n, pts, answered, infoText){
+  var el = $("pts-" + n), card = $("q" + n);
+  if(infoText){
+    el.textContent = infoText; el.className = "crsc-pts crsc-info";
+    if(card) card.classList.remove("crsc-scored");
+    return;
+  }
+  el.textContent = (pts > 0 ? "+" + pts : "0") + " pts";
+  el.className = "crsc-pts" + (pts > 0 ? " crsc-on" : "");
+  if(card) card.classList.toggle("crsc-scored", pts > 0);
+  return answered;
+}
+
+var lastResult = null, lastInput = null;
+
+function render(){
+  var a = gather(true);
+  var r = computeCRS(a);
+  lastResult = r; lastInput = a;
+  var sp = a.hasSpouse;
+
+  /* ---- high-wage gating ---- */
+  var locked = a.canWork < 1;
+  $("crsc-hwexp").disabled = locked;
+  $("crsc-hwexp-locked").hidden = !locked;
+
+  /* ---- which integration route is paying ---- */
+  var rn = $("crsc-route-note");
+  if(!r.expRoute && !r.jobOffer){
+    rn.hidden = true;
+  } else {
+    rn.hidden = false;
+    if(r.lmiRoute === "job"){
+      rn.innerHTML = "Your <strong>job offer</strong> is paying " + r.jobOffer + " points, ahead of " +
+        r.expRoute + " from your Canadian work experience. IRCC counts only the higher of the two, never both.";
+    } else {
+      rn.innerHTML = "Your <strong>Canadian work experience</strong> is paying " + r.expRoute + " points" +
+        (r.jobOffer ? ", ahead of " + r.jobOffer + " from your job offer" : "") +
+        ". IRCC counts only the higher of the two, never both.";
+    }
+  }
+
+  /* ---- French bonus note ---- */
+  var fn = $("crsc-fr-note");
+  if(r.french){ fn.hidden = false; fn.innerHTML = "French bonus applied: <strong>+" + r.french + " points</strong> for NCLC 7 or higher in all four French abilities."; }
+  else fn.hidden = true;
+
+  /* ---- per-question chips ---- */
+  var answered = 0;
+  chip(1, 0, false, sp ? "Scored with a partner" : "Scored as single");
+  if(chip(2, r.age, $("crsc-age").value !== "")) answered++;
+  if(chip(3, r.education, $("crsc-edu").value !== "")) answered++;
+  if(chip(4, r.canEdu, a.canEdu !== "none")) answered++;
+  if(chip(5, r.firstLang, r.firstLang > 0)) answered++;
+  if(chip(6, r.secondLang + r.french, a.second !== null)) answered++;
+  if(chip(7, r.lmiRoute === "experience" ? r.canWork : 0, a.canWork > 0)) answered++;
+  if(chip(8, r.lmiRoute === "experience" ? r.hwExp : 0, !!a.hwExpTier)) answered++;
+  if(chip(9, marginal(a, r.total, {forWork:0}), a.forWork > 0)) answered++;
+  if(chip(10, r.stCert, a.cert)) answered++;
+  if(chip(11, r.lmiRoute === "job" ? r.jobOffer : 0, !!a.jobTier)) answered++;
+  if(chip(12, r.pnp, a.pnp)) answered++;
+  if(chip(13, r.sibling, a.sibling)) answered++;
+  if(sp) chip(14, r.spouse, r.spouse > 0);
+
+  var totalQ = sp ? 13 : 12;
+  $("crsc-prog-text").textContent = Math.min(answered, totalQ) + " of " + totalQ + " answered";
+  $("crsc-prog-bar").style.width = Math.min(100, (answered / totalQ) * 100) + "%";
+  $("crsc-prog-pts").textContent = r.total + " pts";
+
+  /* ---- score panel ---- */
+  $("crsc-total").textContent = r.total;
+  $("crsc-dock").textContent = r.total;
+  $("crsc-grand").textContent = r.total + " / " + CRS_MAX;
+  $("crsc-max").textContent = CRS_MAX;
+  $("crsc-max2").textContent = CRS_MAX;
+  $("crsc-cut-lbl").textContent = CEC_CUT;
+
+  var bar = $("crsc-bar");
+  bar.style.width = Math.min(100, (r.total / CRS_MAX) * 100) + "%";
+  bar.className = r.total >= CEC_CUT ? "crsc-pass" : "";
+  $("crsc-mark").style.left = ((CEC_CUT / CRS_MAX) * 100) + "%";
+
+  var v = $("crsc-verdict");
+  v.className = "crsc-verdict";
+  var paused = DRAWS_PAUSED ? " Rounds are paused while IRCC recalculates the pool, so cut-offs are expected to move." : "";
+  if(r.total === 0){
+    v.textContent = "Answer the questions to see your score build.";
+  } else if(r.total >= CEC_CUT){
+    v.textContent = "You are above " + CEC_CUT + ", the last Canadian Experience Class cut-off before the 3 November change." + paused;
+    v.className += " crsc-pass";
+  } else {
+    var gap = CEC_CUT - r.total;
+    v.textContent = "You are " + gap + " point" + (gap === 1 ? "" : "s") + " below " + CEC_CUT +
+      ", the last Canadian Experience Class cut-off before the 3 November change." + paused;
+    v.className += " crsc-fail";
+  }
+
+  /* ---- breakdown, in IRCC's own four-block layout ---- */
+  function row(label, val, cls){
+    return '<div class="crsc-row' + (cls ? ' ' + cls : '') + '"><span>' + label + '</span><b>' + val + '</b></div>';
+  }
+  var h = "";
+  h += '<h5>A. Core / human capital</h5>';
+  h += row("Age", r.age);
+  h += row("Level of education", r.education);
+  h += row("Official languages", r.firstLang + r.secondLang);
+  h += row("First official language", r.firstLang, "crsc-sub");
+  h += row("Second official language", r.secondLang, "crsc-sub");
+  h += row("Labour market integration", r.lmi);
+  if(r.lmiRoute === "experience"){
+    h += row("Canadian work experience", r.canWork, "crsc-sub");
+    h += row("High-wage occupation", r.hwExp, "crsc-sub");
+  } else {
+    h += row("Qualifying job offer", r.jobOffer, "crsc-sub");
+  }
+  h += row("Subtotal", r.core, "crsc-tot");
+
+  if(sp){
+    h += '<h5>B. Spouse factors</h5>';
+    h += row("Level of education", r.spEdu);
+    h += row("First official languages", r.spLang);
+    h += row("Canadian work experience", r.spWork);
+    h += row("Subtotal", r.spouse, "crsc-tot");
+  }
+
+  h += '<h5>C. Skill transferability</h5>';
+  h += row("Education", r.stEducation);
+  h += row("Language and education", r.stEduLang, "crsc-sub");
+  h += row("Canadian work and education", r.stEduWork, "crsc-sub");
+  h += row("Foreign work experience", r.stForeign);
+  h += row("Language and foreign work", r.stFweLang, "crsc-sub");
+  h += row("Canadian and foreign work", r.stFweWork, "crsc-sub");
+  h += row("Certificate of qualification", r.stCert);
+  h += row("Subtotal", r.transfer, "crsc-tot");
+
+  h += '<h5>D. Additional points</h5>';
+  h += row("Provincial nomination", r.pnp);
+  h += row("Study in Canada", r.canEdu);
+  h += row("Sibling in Canada", r.sibling);
+  h += row("French-language skills", r.french);
+  h += row("Subtotal", r.additional, "crsc-tot");
+  $("crsc-bd").innerHTML = h;
+
+  /* ---- levers ---- */
+  var lv = levers(a, r.total), vh = "";
+  if(!a.pnp){
+    vh += '<div class="crsc-lever crsc-key"><b>+600</b><span>A provincial or territorial nomination. ' +
+          'It outweighs everything else, and PNP rounds have been drawing at ' + PNP_CUT + '.</span></div>';
+  }
+  for(var j = 0; j < lv.length; j++){
+    vh += '<div class="crsc-lever"><b>+' + lv[j].pts + '</b><span>' + lv[j].text + '</span></div>';
+  }
+  if(!vh) vh = '<div class="crsc-lever"><span>Your profile is already at the top of every scored factor.</span></div>';
+  $("crsc-levers").innerHTML = vh;
+}
+
+/* ===================== events ===================== */
+var WRAP = document.querySelector(".crsc-wrap");
+WRAP.addEventListener("input", render);
+WRAP.addEventListener("change", function(e){
+  var id = e.target.id;
+  if(id === "crsc-test1"){
+    refreshSecondOptions();
+    buildAbilities("crsc-ab1","a1",$("crsc-test1").value,$("crsc-chart1").value);
+  }
+  if(id === "crsc-chart1") buildAbilities("crsc-ab1","a1",$("crsc-test1").value,$("crsc-chart1").value);
+  if(id === "crsc-test2" && $("crsc-test2").value !== "none")
+    buildAbilities("crsc-ab2","a2",$("crsc-test2").value,$("crsc-chart2").value);
+  if(id === "crsc-chart2") buildAbilities("crsc-ab2","a2",$("crsc-test2").value,$("crsc-chart2").value);
+  if(id === "crsc-sp-test" && $("crsc-sp-test").value !== "none")
+    buildAbilities("crsc-absp","as",$("crsc-sp-test").value,$("crsc-chartsp").value);
+  if(id === "crsc-chartsp") buildAbilities("crsc-absp","as",$("crsc-sp-test").value,$("crsc-chartsp").value);
+  render();
+});
+
+$("crsc-reset").addEventListener("click", function(){
+  WRAP.querySelectorAll("select").forEach(function(s){
+    if(s.id.indexOf("crsc-lead") === 0) return;
+    s.selectedIndex = 0;
+    for(var i = 0; i < s.options.length; i++) if(s.options[i].defaultSelected) s.selectedIndex = i;
+  });
+  WRAP.querySelectorAll('input[type=number]').forEach(function(i){ i.value = ""; });
+  refreshSecondOptions();
+  buildAbilities("crsc-ab1","a1","ielts",null);
+  buildAbilities("crsc-ab2","a2","tef","old");
+  buildAbilities("crsc-absp","as","ielts",null);
+  render();
+});
+
+/* ===================== lead capture (Web3Forms) =====================
+   Live Web3Forms key for this tool. Web3Forms delivers to the address
+   the key was registered with, so the destination is fixed by the key,
+   not by anything in this payload. */
+var WEB3FORMS_KEY = "00d97ab0-6f06-4f29-bc84-d38b16bb18f8";
+var RECIPIENT = "info@tncimmigration.com";
+
+$("crsc-lead-send").addEventListener("click", function(){
+  var btn = this, msg = $("crsc-lead-msg");
+  var name = $("crsc-lead-name").value.trim();
+  var email = $("crsc-lead-email").value.trim();
+  var phone = $("crsc-lead-phone").value.trim();
+  if(!name || !phone){
+    msg.hidden = false; msg.style.color = "#FF9AA8";
+    msg.textContent = "Add your name and phone number so a TNC representative can call you back.";
+    return;
+  }
+  var r = lastResult, a = lastInput;
+  var summary =
+    "CRS TOTAL: " + r.total + " / " + CRS_MAX + "  (rules in force 3 Nov 2026)\n" +
+    "Core " + r.core + " | Partner " + r.spouse + " | Transferability " + r.transfer + " | Additional " + r.additional + "\n" +
+    "Labour market integration: " + r.lmi + " via the " + r.lmiRoute + " route\n\n" +
+    "Age: " + a.age + "\nEducation: " + a.education + "\nCanadian study: " + a.canEdu + "\n" +
+    "First language CLB (S/L/R/W): " + a.first.join("/") + "\n" +
+    "Second language CLB: " + (a.second ? a.second.join("/") : "none") + "\n" +
+    "Canadian work: " + a.canWork + " yrs | Foreign work: " + a.forWork + " yrs\n" +
+    "High-wage experience occupation: " + (a.hwExpCode || "none") + " (tier " + (a.hwExpTier || "-") + ")\n" +
+    "Job offer occupation: " + (a.jobCode || "none") + " (tier " + (a.jobTier || "-") + ")\n" +
+    "Trade certificate: " + a.cert + " | Nomination: " + a.pnp + " | Sibling in Canada: " + a.sibling + "\n" +
+    "Partner counted: " + a.hasSpouse;
+
+  btn.disabled = true; btn.textContent = "Requesting\u2026";
+  fetch("https://api.web3forms.com/submit",{
+    method:"POST",
+    headers:{"Content-Type":"application/json",Accept:"application/json"},
+    body:JSON.stringify({
+      access_key:WEB3FORMS_KEY,
+      subject:"CRS callback request \u2014 score " + r.total,
+      from_name:"TNC CRS Calculator",
+      name:name, email:email, phone:phone,
+      replyto:(email || undefined),
+      to_display:RECIPIENT,
+      crs_score:r.total, message:summary
+    })
+  }).then(function(res){ return res.json(); }).then(function(d){
+    msg.hidden = false;
+    if(d.success){
+      msg.style.color = "#7FE6B6";
+      msg.textContent = "Requested. A TNC representative will call you back and walk through your breakdown.";
+      btn.textContent = "Callback requested";
+    } else {
+      msg.style.color = "#FF9AA8";
+      msg.textContent = "That did not go through. Email info@tncimmigration.com or call +1 236 818 5558 and we will take it from there.";
+      btn.disabled = false; btn.textContent = "Request a callback";
+    }
+  }).catch(function(){
+    msg.hidden = false; msg.style.color = "#FF9AA8";
+    msg.textContent = "That did not go through. Email info@tncimmigration.com or call +1 236 818 5558 and we will take it from there.";
+    btn.disabled = false; btn.textContent = "Request a callback";
+  });
+});
+
+/* ===================== boot ===================== */
+buildHighWage();
+refreshSecondOptions();
+buildAbilities("crsc-ab1","a1","ielts",null);
+buildAbilities("crsc-ab2","a2","tef","old");
+buildAbilities("crsc-absp","as","ielts",null);
+render();
+</script>
+</body>
+</html>
