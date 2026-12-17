@@ -47,14 +47,15 @@ const Form3 = () => {
 
     try {
       const { data } = await axios.post(
-        "https://nexon.eazotel.com/eazotel/addcontacts",
+        "https://gn.eazotel.com/api/v1/public/leads",
         {
-          Domain: "abhijeet", // Replace with your actual domain value
-          // Domain: "",
+          domain: "abhijeet", // Replace with your actual domain value
           email: userEmail,
-          Name: userName,
-          Contact: `${userPhone}`, // Combine country code and phone number
-          Description: userMessage,
+          name: userName,
+          phone: `${userPhone}`, // Combine country code and phone number
+          message: userMessage,
+          source: "webform",
+          sourceUrl: window.location.href,
         },
         {
           headers: {
@@ -64,7 +65,7 @@ const Form3 = () => {
       );
 
       console.log(data);
-      if (data.Status) {
+      if (data.success) {
         setFormRes(true);
         setUserName("");
         setUserEmail("");

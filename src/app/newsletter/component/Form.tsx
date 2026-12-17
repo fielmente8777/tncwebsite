@@ -7,7 +7,7 @@ const Form = () => {
     const [email, setEmail] = useState("");
   const handleNewsletter = async (e: React.FormEvent) => {
     e.preventDefault();
-    const host = "https://nexon.eazotel.com/api/dashboard/editnewsletter";
+    const host = "https://gn.eazotel.com/newsletter/subscribe";
     const data = {
       Domain: "tnc",
       email: email,
